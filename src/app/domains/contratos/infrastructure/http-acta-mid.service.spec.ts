@@ -8,6 +8,7 @@ import { NoveltyDraft } from '../domain/models/novelty-draft.model';
 import { Contract } from '../domain/models/contract.entity';
 import { NoveltyDocument } from '../domain/models/novelty-document.model';
 import { describeApiError } from '../../../shared/http/api-error';
+import { environment } from '../../../../environments/environment';
 
 /**
  * El contrato del generador de actas vive en dos archivos: este y
@@ -111,7 +112,7 @@ describe('HttpActaMidService', () => {
     ];
     for (const [tipo, tipoActa] of tipos) {
       generar(tipo);
-      const req = mock.expectOne(r => r.url.endsWith('/novedad/generaracta'));
+      const req = mock.expectOne(`${environment.NOVEDADES_MID_SERVICE}novedad/generaracta`);
       expect(req.request.method).toBe('POST');
       expect(req.request.body.tipo_acta).toBe(tipoActa);
       expect(req.request.body.datos.contrato.numero_contrato).toBe('653');

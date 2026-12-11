@@ -41,7 +41,8 @@ Solo **dos archivos** conocen el contrato del middleware:
 
 Reemplazarlo = escribir otra implementación del puerto y cambiar una línea en
 `app.config.ts`. No se toca ningún formulario, caso de uso ni regla de dominio. La URL vive
-en `environment.ACTAS_MID_SERVICE`.
+en una variable de ambiente propia del generador temporal (retirada al adoptar
+`NOVEDADES_MID_SERVICE`; ver [ADR-020](ADR-020-acta-generada-en-novedades-mid.md)).
 
 La abstracción con una sola implementación es deliberada y no especulativa: el reemplazo es
 un hecho anunciado, no una posibilidad.
@@ -122,7 +123,6 @@ imprimir cifras que el usuario no aprobó. Si no cuadran contra el valor vigente
 - (−) Los considerandos condicionales de cesión previa (`cesion_previa`, `adicion_previa`,
   `reinicio_previo`) no se envían: exigirían resolver el nombre del contratista anterior.
   El acta simplemente no los imprime.
-- (−) `environment.ACTAS_MID_SERVICE` apunta a `http://localhost:8080/` en los **tres**
-  ambientes porque el servicio no tiene despliegue institucional. Es exactamente el riesgo
-  que señala [ADR-010](ADR-010-deployurl-por-ambiente.md): corregir la URL de test y
-  producción en cuanto exista.
+- (−) En esta decisión original el servicio temporal apuntaba a `http://localhost:8080/`
+  en los **tres** ambientes porque no tenía despliegue institucional. Esta configuración
+  fue retirada al adoptar `NOVEDADES_MID_SERVICE` ([ADR-020](ADR-020-acta-generada-en-novedades-mid.md)).
