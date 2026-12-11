@@ -2,6 +2,9 @@
 
 **Fecha**: 2026-10-09 · **Estado**: Aceptada (reemplaza en [ADR-016](ADR-016-generacion-de-actas-desacoplada.md) el servicio que implementa el puerto; el puerto sigue vigente)
 
+**Actualización 2026-12-11**: el MF usa `NOVEDADES_MID_SERVICE` para generar las actas con
+`POST /v1/novedad/generaracta`. Los párrafos sobre el generador local describen la etapa anterior.
+
 ## Contexto
 
 [ADR-016](ADR-016-generacion-de-actas-desacoplada.md) puso la generación del acta detrás del
@@ -28,8 +31,8 @@ misma (`{success, filename, file_base64, metadata}`). Cambian tres cosas:
 3. **Formato de los errores**: los 422 traen `detail: [{campo, mensaje}]` (antes
    `[{loc, msg, type}]` de Pydantic); los 400 y 500, solo `{success, error}`.
 
-El endpoint vive en la rama `feature/actas` de `novedades_mid` y **todavía no está desplegado**:
-el `novedades_mid` institucional responde 404 a esa ruta.
+Al tomar esta decisión, el endpoint vivía en la rama `feature/actas` de `novedades_mid` y aún no
+estaba desplegado: el `novedades_mid` institucional respondía 404 a esa ruta.
 
 ## Decisión
 
@@ -47,14 +50,11 @@ archivos que conocen el generador.
 
 El puerto, su binding en `app.config.ts`, los casos de uso y la presentación no cambian.
 
-### Base local hasta el despliegue
+### Base del servicio
 
-Mientras el endpoint no esté desplegado, la base es `ACTAS_MID_SERVICE = 'http://localhost:8081/v1/'`
-en los tres ambientes, y `NOVEDADES_MID_SERVICE` **no se toca**: sigue apuntando al mid
-desplegado, del que salen todas las demás escrituras. La base local termina en `/v1/` igual que
-la del mid, así que la ruta relativa es la misma con las dos.
-
-`ACTAS_MID_SERVICE` **no** entra a la allowlist del interceptor: el endpoint no valida token.
+La implementación usa `NOVEDADES_MID_SERVICE`, que termina en `/v1/`, y añade la ruta relativa
+`novedad/generaracta`. El interceptor adjunta el token OAuth porque la llamada atraviesa el
+gateway institucional. La base local usada durante el desarrollo quedó retirada.
 
 ### Los tipos se garantizan en el origen
 
@@ -78,14 +78,10 @@ tipo correcto desde los mappers de contrato.
   sus pruebas, sin tocar casos de uso ni pantallas.
 - (+) Los rechazos del generador llegan al usuario con su campo y su motivo, en vez del genérico
   "El servicio rechazó los datos enviados.".
-- (−) **El acta sigue apuntando a localhost en los tres ambientes**, y como desde
-  [ADR-018](ADR-018-acta-antes-de-la-novedad.md) el acta bloquea la creación, en un ambiente real
-  no se puede registrar ninguna novedad hasta que `generaracta` se despliegue. Al desplegarse, el
-  cambio es de una línea: en `http-acta-mid.service.ts`, `environment.ACTAS_MID_SERVICE` →
-  `environment.NOVEDADES_MID_SERVICE`, y borrar `ACTAS_MID_SERVICE` de los environments. El
-  interceptor adjuntará entonces el token que exige el gateway.
-- (−) Para probar en local, el mid tiene que correr con `BEEGO_RUNMODE=dev`: en modo producción su
-  CORS solo acepta `*.udistrital.edu.co` y el navegador ve `status 0` (`SIN-CONEXION`).
+- (−) Desde [ADR-018](ADR-018-acta-antes-de-la-novedad.md) la generación bloquea la creación:
+  si `POST /v1/novedad/generaracta` falla en el gateway, no se registra la novedad.
+- (−) Las pruebas desde `localhost` dependen de las restricciones de origen del gateway;
+  puede ser necesario probar desde el dominio institucional.
 - (−) Un nombre de campo mal escrito en el mapper no da error: el dato no llega y el acta imprime
   `________` (o la validación responde "es obligatorio"). Las pruebas de `acta-payload.mapper.spec.ts`
   fijan los nombres.

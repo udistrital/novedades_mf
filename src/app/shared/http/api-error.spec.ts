@@ -99,9 +99,7 @@ describe('endpointLegible', () => {
   });
 
   it('conserva el host cuando no identifica al servicio por sí solo', () => {
-    // El generador de actas corre en local: sin el host, "v1/novedad/generaracta" no
-    // dice de qué servicio se trata.
-    expect(endpointLegible('http://localhost:8081/v1/novedad/generaracta')).toBe('localhost:8081/v1/novedad/generaracta');
+    expect(endpointLegible('http://localhost:8081/v1/otro')).toBe('localhost:8081/v1/otro');
   });
 
   it('sin url no inventa nada', () => {
@@ -111,14 +109,14 @@ describe('endpointLegible', () => {
 });
 
 describe('errorReportText', () => {
-  const info = { code: '422-DATOS', detail: 'El balance no cuadra.', origen: 'localhost:8081/v1/novedad/generaracta' };
+  const info = { code: '422-DATOS', detail: 'El balance no cuadra.', origen: 'novedades_mid/v1/novedad/generaracta' };
 
   it('reúne trámite, código, detalle y servicio en un bloque pegable', () => {
     const texto = errorReportText(info, 'Terminación Anticipada');
     expect(texto).toContain('Trámite: Terminación Anticipada');
     expect(texto).toContain('Código: 422-DATOS');
     expect(texto).toContain('Detalle: El balance no cuadra.');
-    expect(texto).toContain('Servicio: localhost:8081/v1/novedad/generaracta');
+    expect(texto).toContain('Servicio: novedades_mid/v1/novedad/generaracta');
     expect(texto.split('\n').length).toBe(5);
   });
 
