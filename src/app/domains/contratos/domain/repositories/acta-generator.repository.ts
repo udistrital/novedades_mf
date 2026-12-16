@@ -8,7 +8,7 @@ import { NoveltyDocument } from '../models/novelty-document.model';
  * y devuelve el documento ya armado.
  *
  * Es una abstracción deliberada, no especulativa: el generador ya cambió una vez
- * (de un servicio temporal aparte a `POST novedad/generaracta` de `novedades_mid`)
+ * (de un servicio temporal aparte a `POST acta/generaracta` de `novedades_mid`)
  * y el cambio no salió de `infrastructure/`. El dominio y la aplicación solo
  * conocen esta firma, así que cambiar de generador se limita a reescribir su
  * implementación (o escribir otra y cambiar el binding de `app.config.ts`) — sin

@@ -111,7 +111,7 @@ describe('HttpActaMidService', () => {
     ];
     for (const [tipo, tipoActa] of tipos) {
       generar(tipo);
-      const req = mock.expectOne(r => r.url.endsWith('/novedad/generaracta'));
+      const req = mock.expectOne(r => r.url.endsWith('/acta/generaracta'));
       expect(req.request.method).toBe('POST');
       expect(req.request.body.tipo_acta).toBe(tipoActa);
       expect(req.request.body.datos.contrato.numero_contrato).toBe('653');
@@ -149,7 +149,7 @@ describe('HttpActaMidService', () => {
     const info = describeApiError(r.error);
     expect(info.code).toBe('422-DATOS');
     expect(info.detail).toBe('saldo_universidad: el balance no cuadra con el valor del contrato');
-    expect(info.origen).toContain('novedad/generaracta');
+    expect(info.origen).toContain('acta/generaracta');
   });
 
   it('un tipo sin plantilla no llega a pedir nada al servicio', () => {
