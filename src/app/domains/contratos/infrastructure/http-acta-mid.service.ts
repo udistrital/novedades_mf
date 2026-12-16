@@ -16,12 +16,9 @@ import { ActaMidResponse, TIPO_ACTA, toActaPayload } from './mappers/acta-payloa
  * `{ tipo_acta, datos }`.
  *
  * El endpoint es sin estado: recibe todos los datos en el POST y devuelve el PDF
- * en base64. No consulta ÁGORA, no persiste nada y no valida token.
+ * en base64. No consulta ÁGORA ni persiste nada. El gateway exige el token OAuth.
  *
- * Aún no está desplegado: corre local, así que la base es `ACTAS_MID_SERVICE`,
- * que queda fuera de la allowlist del interceptor de auth. Cuando se despliegue, la
- * base pasa a ser `NOVEDADES_MID_SERVICE` (la ruta relativa es la misma) y el
- * interceptor adjunta el token que exige el gateway.
+ * Usa `NOVEDADES_MID_SERVICE`, incluida en la allowlist del interceptor de auth.
  *
  * El acoplamiento está contenido a propósito: esta clase y `acta-payload.mapper.ts`
  * son los dos únicos archivos que conocen el contrato del generador.
@@ -32,7 +29,7 @@ import { ActaMidResponse, TIPO_ACTA, toActaPayload } from './mappers/acta-payloa
 @Injectable({ providedIn: 'root' })
 export class HttpActaMidService implements IActaGenerator {
   private readonly http = inject(HttpClient);
-  private readonly base = environment.ACTAS_MID_SERVICE;
+  private readonly base = environment.NOVEDADES_MID_SERVICE;
 
   generarActa(contract: Contract, draft: NoveltyDraft, opciones?: ActaOptions): Observable<NoveltyDocument> {
     const tipo_acta = TIPO_ACTA[draft.type];

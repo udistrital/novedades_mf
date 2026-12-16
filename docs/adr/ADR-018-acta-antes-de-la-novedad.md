@@ -2,6 +2,10 @@
 
 **Fecha**: 2026-08-24 · **Estado**: Aceptada (reemplaza la sección *"El acta corre después de la novedad y no puede tumbarla"* de [ADR-016](ADR-016-generacion-de-actas-desacoplada.md); el resto de ADR-016 sigue vigente)
 
+> El servicio local citado en las consecuencias es histórico. La configuración actual genera
+> las actas con `POST /v1/novedad/generaracta` mediante `NOVEDADES_MID_SERVICE`
+> ([ADR-020](ADR-020-acta-generada-en-novedades-mid.md)).
+
 ## Contexto
 
 [ADR-016](ADR-016-generacion-de-actas-desacoplada.md) encadenó la generación del acta **al éxito** de la creación:

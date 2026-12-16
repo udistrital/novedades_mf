@@ -85,7 +85,7 @@ graph LR
     ROOT --> CORE["core_mf_cliente<br/>layout, OAuth2/WSO2, menú"]
     ROOT --> MF["novedades_mf<br/>ruta /novedades"]
     MF -->|Bearer| GW["Gateway WSO2 /apioas/"]
-    GW --> MID[novedades_mid]
+    GW -->|POST /v1/novedad/generaracta y demás rutas| MID[novedades_mid]
     GW --> CRUD[novedades_crud]
     GW --> ADM["administrativa_amazon_api<br/>(Ágora)"]
     GW --> COREAPI[core_amazon_crud]
@@ -218,7 +218,7 @@ Desde `localhost`, el gateway puede responder **403 (`900908 Resource forbidden`
 novedades y escrituras) se prueban desde el dominio de pruebas, o cargando el MF local sobre ese
 dominio con un *import-map-override* de single-spa.
 
-### 4.4 Generador de actas local
+### 4.4 Generador de actas
 
 El acta de cada novedad la produce `POST acta/generaracta` de `novedades_mid`
 ([10](#10-generación-y-consulta-del-acta)), que todavía no está desplegado en ningún ambiente:
@@ -240,7 +240,8 @@ primer paso y no se escribe nada.
 
 ### 4.5 Probar los servicios sin la interfaz
 
-**El generador de actas** no exige token. Un caso mínimo de suspensión, con datos ficticios:
+**El generador de actas** se consulta a través del gateway con un token OAuth. Para este ejemplo,
+`ACCESS_TOKEN` debe contener un token vigente. Un caso mínimo de suspensión, con datos ficticios:
 
 ```bash
 curl -s -X POST http://localhost:8081/v1/acta/generaracta \
@@ -305,7 +306,7 @@ Viven en `src/environments/`. Los nombres son institucionales y no se cambian.
 | Variable | Servicio | Uso |
 |---|---|---|
 | `ADMINISTRATIVA_PRUEBAS_SERVICE` | `administrativa_amazon_api` (Ágora) | Contratos, proveedores, estados, actas de inicio, ordenadores, vigencias, registro replicado de la suspensión |
-| `NOVEDADES_MID_SERVICE` | `novedades_mid` | Novedades por contrato, gestor documental, validación de estado, réplica, anulación |
+| `NOVEDADES_MID_SERVICE` | `novedades_mid` | Novedades por contrato, generación de actas (`POST /v1/novedad/generaracta`), gestor documental, validación de estado, réplica, anulación |
 | `NOVEDADES_SERVICE` | `novedades_crud` | Catálogo `tipo_novedad`, compensación, póliza |
 | `CORE_AMAZON_SERVICE` | `core_amazon_crud` | Catálogo de entidades aseguradoras |
 | `FINANCIERA_JBPM_SERVICE` | `financiera_jbpm` | CDP y CRP vigentes que imprime el acta |
@@ -408,9 +409,8 @@ compilación pasen dentro de la misma imagen sobre una copia limpia del repo, y 
 
 ### 5.6 Lista previa a producción
 
-1. **Generador de actas desplegado** en `novedades_mid`, y el MF apuntando a él
-   ([10.6](#106-cuando-generaracta-se-despliegue)). Con `ACTAS_MID_SERVICE` en `localhost`, un
-   despliegue consulta bien pero no puede registrar novedades.
+1. **Generador de actas disponible** en `novedades_mid` a través del gateway, con
+   `POST /v1/novedad/generaracta` ([10.6](#106-uso-de-generaracta)).
 2. **Barrido del código**: sin URLs `localhost` en `src/` (salvo `environment.development.ts`) y
    cada comentario `ponytail:` revisado, para confirmar que su límite sigue siendo aceptable.
 3. **Respuesta de negocio sobre la aprobación previa** ([18](#18-limitaciones-y-decisiones-pendientes)).
@@ -799,7 +799,7 @@ proveedor del contratista, la unidad y el plazo de ejecución) y ejecuta:
 sequenceDiagram
     autonumber
     participant P as Página crear-*
-    participant G as generaracta (mid local)
+    participant G as generaracta (novedades_mid)
     participant R as HttpContractService
     participant MID as novedades_mid
     participant CRUD as novedades_crud
@@ -979,8 +979,8 @@ terminó bien.
 
 ### 10.2 El contrato de `generaracta`
 
-Es un endpoint **sin estado**: no consulta Ágora ni otro backend, no persiste nada y no valida
-token. El PDF se arma en memoria con lo que llega en `datos`.
+Es un endpoint **sin estado**: no consulta Ágora ni otro backend ni persiste nada. El PDF se arma
+en memoria con lo que llega en `datos`. La petición atraviesa el gateway, que exige token OAuth.
 
 **`tipo_acta`** (con guion bajo; otro valor da 422):
 
@@ -1095,7 +1095,7 @@ abre en una pestaña, con el mismo truco de abrirla dentro del clic. Las URLs `b
 una cache por página para no volver a pedir la misma acta. A propósito no se revocan, para que las
 pestañas abiertas sigan funcionando.
 
-### 10.6 Cuando generaracta se despliegue
+### 10.6 Uso de generaracta
 
 El acoplamiento con el generador está contenido ([ADR-020](adr/ADR-020-acta-generada-en-novedades-mid.md)).
 Cuando el endpoint esté en el mid desplegado (la rama `feature/actas` avanza a `develop` y a cada
@@ -1118,8 +1118,8 @@ Detalle, análisis y checklist en [SEGURIDAD.md](SEGURIDAD.md). En resumen:
 - **Interceptor con allowlist** (`shared/http/auth.interceptor.ts`): agrega
   `Authorization: Bearer <token>` solo a las peticiones que empiezan por una de las cinco bases
   institucionales. El token se lee en **cada** petición, así que una renovación del shell se aplica
-  sola. `ACTAS_MID_SERVICE` queda fuera a propósito: el generador local no valida token, y así el
-  token no sale hacia `localhost`. El legado enviaba el token a todo.
+  sola. La generación de actas usa `NOVEDADES_MID_SERVICE`, incluida en esa lista.
+  El legado enviaba el token a todo.
 - **Claims en el cliente** (`UserSessionService`): se decodifica el payload del JWT (`role` o
   `roles`, `documento`, `email`) **sin validar la firma**. Esos claims solo deciden qué muestra la
   UI. La autorización real la hace el gateway con el token.
@@ -1328,7 +1328,7 @@ número, vigencia y resultado (pasa, falla o bloqueado) con evidencia:
 | Cesión → póliza | Tras la cesión, el contrato queda pendiente de póliza; al registrarla, vuelve a "En ejecución" |
 | Anulación y activación | Solo con una novedad; anular un reinicio devuelve el contrato a Suspendido; activar un finalizado lo deja en ejecución |
 | Rol | Un supervisor solo gestiona sus contratos, también entrando por URL; los otros roles no tienen esa restricción |
-| Errores | Con el mid local apagado, crear falla con `SIN-CONEXION` y no se escribe nada; un rechazo de negocio (HTTP 200 con `Type: "ERROR"`) muestra la pantalla de error, no un falso éxito; "Copiar error" trae trámite, código, detalle, servicio y fecha |
+| Errores | Si `POST /v1/novedad/generaracta` falla, no se escribe nada; un rechazo de negocio (HTTP 200 con `Type: "ERROR"`) muestra la pantalla de error, no un falso éxito; "Copiar error" trae trámite, código, detalle, servicio y fecha |
 
 ### 15.4 Lint y TypeScript
 
@@ -1457,7 +1457,7 @@ Igual que una lectura, y además:
 
 | Cuando… | Hacer |
 |---|---|
-| `generaracta` se despliegue | [10.6](#106-cuando-generaracta-se-despliegue) |
+| Configuración de `generaracta` | [10.6](#106-uso-de-generaracta) |
 | El mid devuelva el estado correcto al anular un reinicio | Borrar `estadoTrasAnular` y `estadoTrasAnulacion` (`http-contract.service.ts`); `annulNovelty` termina en el `PATCH` |
 | El backend ofrezca una transacción entre Novedades y Ágora | Borrar `replicarOCompensar` y su compensación |
 | Exista una API de parámetros normativos (topes, SMLMV) | Reemplazar las constantes `TOPE_*` por la consulta |
@@ -1536,8 +1536,8 @@ Cada una ya causó un error real en este proyecto:
 
 **Bloquean el paso a producción:**
 
-- **Generador de actas sin desplegar.** `ACTAS_MID_SERVICE` apunta a `localhost:8081` en todos los
-  ambientes ([10.6](#106-cuando-generaracta-se-despliegue)).
+- **Disponibilidad de generaracta.** Verificar `POST /v1/novedad/generaracta` en el gateway de
+  cada ambiente antes de habilitar la creación de novedades ([10.6](#106-uso-de-generaracta)).
 - **Aprobación previa, sin respuesta de negocio.** El legado tenía un módulo de aprobación de
   novedades por rol, con código roto (variables sin definir), que no sirve como especificación. Falta
   que negocio diga si el flujo vigente exige aprobar una novedad antes de crearla. Si la exige, hoy
