@@ -94,6 +94,7 @@ graph LR
     MID --> ADM
     MID --> TITAN["Titan<br/>(nómina y preliquidación)"]
     MID --> NUXEO["Gestor documental<br/>(Nuxeo)"]
+    MF -->|sin token| ACTAS["novedades_mid local :8081<br/>POST acta/generaracta"]
 ```
 
 ## 2. Tecnologías y versiones
@@ -219,10 +220,23 @@ dominio con un *import-map-override* de single-spa.
 
 ### 4.4 Generador de actas
 
-El acta de cada novedad la produce `POST /v1/novedad/generaracta` de `novedades_mid`
-([10](#10-generación-y-consulta-del-acta)). El MF usa `NOVEDADES_MID_SERVICE` en los tres
-ambientes, a través del gateway institucional. El acta se genera **antes** de registrar la
-novedad: si falla la llamada, el formulario se detiene y no se escribe nada.
+El acta de cada novedad la produce `POST acta/generaracta` de `novedades_mid`
+([10](#10-generación-y-consulta-del-acta)), que todavía no está desplegado en ningún ambiente:
+corre en local desde la rama `feature/actas` de ese repositorio.
+
+```bash
+git clone https://github.com/udistrital/novedades_mid
+cd novedades_mid && git checkout feature/actas
+make run             # http://localhost:8081: carga .env.local y ejecuta bee run
+```
+
+`.env.local` trae `BEEGO_RUNMODE=dev`, que hace que el CORS acepte cualquier origen local. En modo
+producción el mid solo acepta `*.udistrital.edu.co`, y desde `localhost` el navegador vería
+`status 0`.
+
+`ACTAS_MID_SERVICE` apunta a `http://localhost:8081/v1/` en los tres ambientes. El acta se genera
+**antes** de registrar la novedad, así que con el generador apagado el formulario falla en el
+primer paso y no se escribe nada.
 
 ### 4.5 Probar los servicios sin la interfaz
 
@@ -230,8 +244,7 @@ novedad: si falla la llamada, el formulario se detiene y no se escribe nada.
 `ACCESS_TOKEN` debe contener un token vigente. Un caso mínimo de suspensión, con datos ficticios:
 
 ```bash
-curl -s -X POST https://autenticacion.portaloas.udistrital.edu.co/apioas/novedades_mid/v1/novedad/generaracta \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
+curl -s -X POST http://localhost:8081/v1/acta/generaracta \
   -H 'Content-Type: application/json' \
   -d '{
   "tipo_acta": "suspension",
@@ -297,6 +310,7 @@ Viven en `src/environments/`. Los nombres son institucionales y no se cambian.
 | `NOVEDADES_SERVICE` | `novedades_crud` | Catálogo `tipo_novedad`, compensación, póliza |
 | `CORE_AMAZON_SERVICE` | `core_amazon_crud` | Catálogo de entidades aseguradoras |
 | `FINANCIERA_JBPM_SERVICE` | `financiera_jbpm` | CDP y CRP vigentes que imprime el acta |
+| `ACTAS_MID_SERVICE` | `novedades_mid` local | `POST acta/generaracta`; se elimina cuando el endpoint se despliegue |
 | `TOKEN` | WSO2 | Configuración OAuth2 del ambiente. El MF no la usa para autenticar: el login lo hace el core |
 | `production` | — | `true` solo en `environment.ts`; activa `enableProdMode()` |
 
@@ -791,7 +805,7 @@ sequenceDiagram
     participant CRUD as novedades_crud
     participant ADM as administrativa_amazon_api
 
-    P->>G: POST novedad/generaracta {tipo_acta, datos}
+    P->>G: POST acta/generaracta {tipo_acta, datos}
     G-->>P: PDF en base64
     Note over P,G: Si falla, no se escribe nada
     P->>R: createNovelty(contractId, draft, pdf)
@@ -955,7 +969,7 @@ al puerto `IActaGenerator`:
 2. **CDP y CRP** (`getCdpRp`), solo para suspensión, cesión y terminación, que los imprimen en el
    encabezado. Adición y Prórroga usa el CDP que digita el usuario, y el reinicio no imprime
    ninguno. Esa consulta a `financiera_jbpm` es lenta y por eso no se hace en los demás tipos.
-3. `POST {NOVEDADES_MID_SERVICE}novedad/generaracta` con `{ tipo_acta, datos }`.
+3. `POST {ACTAS_MID_SERVICE}acta/generaracta` con `{ tipo_acta, datos }`.
 
 Ninguna de las dos consultas previas falla: son campos opcionales del acta, que imprime su
 marcador `________` cuando no llegan. El generador sí puede fallar, y entonces **no se registra
@@ -1084,9 +1098,15 @@ pestañas abiertas sigan funcionando.
 ### 10.6 Uso de generaracta
 
 El acoplamiento con el generador está contenido ([ADR-020](adr/ADR-020-acta-generada-en-novedades-mid.md)).
-`HttpActaMidService` usa `environment.NOVEDADES_MID_SERVICE` y la ruta relativa
-`novedad/generaracta`. La base termina en `/v1/`, de modo que la URL final es
-`POST /v1/novedad/generaracta`. El interceptor incluye el token que exige el gateway.
+Cuando el endpoint esté en el mid desplegado (la rama `feature/actas` avanza a `develop` y a cada
+ambiente):
+
+1. En `http-acta-mid.service.ts`, cambiar la base `environment.ACTAS_MID_SERVICE` por
+   `environment.NOVEDADES_MID_SERVICE`. La ruta relativa, `acta/generaracta`, es la misma, porque
+   las dos bases terminan en `/v1/`.
+2. Borrar `ACTAS_MID_SERVICE` de los tres archivos de `src/environments/`.
+3. Nada más: `NOVEDADES_MID_SERVICE` ya está en la allowlist del interceptor, así que la petición
+   llevará el token que exige el gateway.
 
 ## 11. Seguridad
 
@@ -1136,7 +1156,7 @@ Detalle, análisis y checklist en [SEGURIDAD.md](SEGURIDAD.md). En resumen:
   `detail`), ese gana sobre el texto genérico del estado. Los cuerpos HTML, como la página de error
   de WSO2, se descartan.
 - `origen` es el servicio y la ruta donde falló (`novedades_mid/v1/novedad`, o
-  `novedades_mid/v1/novedad/generaracta`): le dice a soporte dónde mirar sin reproducir el trámite.
+  `localhost:8081/v1/acta/generaracta`): le dice a soporte dónde mirar sin reproducir el trámite.
 - `errorReportText` arma el bloque que el usuario copia para la mesa de ayuda IRIS: trámite,
   código, detalle, acción, servicio y fecha.
 - Los mensajes del repositorio describen el estado en que quedó el sistema, no solo el fallo: "no
@@ -1466,8 +1486,8 @@ cuando el lineamiento de single-spa deje la versión 9.x de `single-spa-angular`
 | Error `NG04002` al montar en el shell | Falta `APP_BASE_HREF='/novedades'` | Revisar el arranque de `main.single-spa.ts` |
 | El shell no carga el MF | El import map del root no tiene `@udistrital/novedades-mf`, o el `deployUrl` no corresponde al ambiente | Revisar el import map del root y [5.2](#52-configuraciones-de-compilación) |
 | `main.js` carga pero las páginas no (chunks pedidos a otro dominio o a `localhost`) | Build con la configuración equivocada, o el dominio real no coincide con el `deployUrl` | Compilar con `build:prod` o `build:test`; si el dominio es otro, cambiar el `deployUrl` |
-| Ninguna novedad se puede crear; el error muestra `novedades_mid/v1/novedad/generaracta` | El endpoint de generación no responde | Verificar el despliegue y la ruta en el gateway ([4.4](#44-generador-de-actas)) |
-| `SIN-CONEXION` contra `novedades_mid` desde `localhost` | Restricción de origen del gateway o conexión interrumpida | Probar desde el dominio de pruebas ([4.3](#43-integrado-con-el-shell)) |
+| Ninguna novedad se puede crear; el error muestra `localhost:8081/v1/acta/generaracta` | El generador de actas local está apagado | Levantar `novedades_mid` ([4.4](#44-generador-de-actas-local)) |
+| `SIN-CONEXION` solo contra `localhost:8081` | CORS del mid local fuera de modo desarrollo | Arrancarlo con `make run`, que carga `BEEGO_RUNMODE=dev` |
 | 422 del generador con "estructura inválida" | Un tipo JSON equivocado en `datos` | Corregir `acta-payload.mapper.ts` ([10.2](#102-el-contrato-de-generaracta)) |
 | 422 del generador por topes o por balance | Los valores no cuadran contra el valor o el plazo vigentes | Es un dato del usuario: revisar los valores |
 | `500-SERVIDOR` en `novedades_mid/v1/gestor_documental` | Falla del gestor documental al archivar el acta | No queda nada registrado: reintentar más tarde; si persiste, reportar al equipo del mid |

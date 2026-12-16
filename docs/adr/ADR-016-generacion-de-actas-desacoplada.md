@@ -3,7 +3,7 @@
 **Fecha**: 2026-08-03 · **Estado**: Aceptada
 
 > **Servicio reemplazado por [ADR-020](ADR-020-acta-generada-en-novedades-mid.md) (2026-10-09)**: el
-> generador ya no es `actas_novedad_mid` sino `POST novedad/generaracta` de `novedades_mid`, con otro
+> generador ya no es `actas_novedad_mid` sino `POST acta/generaracta` de `novedades_mid`, con otro
 > formato de errores y otra URL local. El puerto `IActaGenerator` y el mapeo de payloads de este ADR
 > siguen vigentes; lo que aquí se dice del FastAPI queda como registro.
 

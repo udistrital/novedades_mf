@@ -1,4 +1,4 @@
-# ADR-020 — El acta se genera con `POST novedad/generaracta` de `novedades_mid`
+# ADR-020 — El acta se genera con `POST acta/generaracta` de `novedades_mid`
 
 **Fecha**: 2026-10-09 · **Estado**: Aceptada (reemplaza en [ADR-016](ADR-016-generacion-de-actas-desacoplada.md) el servicio que implementa el puerto; el puerto sigue vigente)
 
@@ -15,7 +15,7 @@ El reemplazo llegó el 2026-10-05: el generador pasó a **`novedades_mid`**, el 
 el MF ya consume para registrar novedades, como un solo endpoint para las cinco actas:
 
 ```http
-POST {mid}novedad/generaracta
+POST {mid}acta/generaracta
 { "tipo_acta": "suspension" | "reinicio" | "adicion_prorroga" | "cesion" | "terminacion_liquidacion",
   "datos": { "contrato": { … }, … } }
 ```
@@ -45,7 +45,7 @@ archivos que conocen el generador.
 | Archivo | Qué cambió |
 |---|---|
 | `infrastructure/mappers/acta-payload.mapper.ts` | La tabla de rutas por tipo pasa a ser `TIPO_ACTA` (`NoveltyType → tipo_acta`). `toActaPayload` no cambia: arma `datos` |
-| `infrastructure/http-acta-mid.service.ts` | `POST {base}novedad/generaracta` con `{ tipo_acta, datos }`. La ruta vive aquí, que es quien arma URLs. Se conservan la verificación de `file_base64` y el timeout de 30 s |
+| `infrastructure/http-acta-mid.service.ts` | `POST {base}acta/generaracta` con `{ tipo_acta, datos }`. La ruta vive aquí, que es quien arma URLs. Se conservan la verificación de `file_base64` y el timeout de 30 s |
 | `shared/http/api-error.ts` | `describeApiError` lee `detail: [{campo, mensaje}]` y antepone el campo sin el prefijo `datos.` ("contrato.supervisor: es obligatorio"), porque muchos mensajes solo se entienden con él. El parser de Pydantic se retira con el FastAPI |
 
 El puerto, su binding en `app.config.ts`, los casos de uso y la presentación no cambian.

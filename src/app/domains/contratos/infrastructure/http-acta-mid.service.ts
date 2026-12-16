@@ -11,7 +11,7 @@ import { NoveltyDocument } from '../domain/models/novelty-document.model';
 import { ActaMidResponse, TIPO_ACTA, toActaPayload } from './mappers/acta-payload.mapper';
 
 /**
- * Implementación de `IActaGenerator` contra `POST novedad/generaracta` de
+ * Implementación de `IActaGenerator` contra `POST acta/generaracta` de
  * **`novedades_mid`**: un solo endpoint para las cinco actas, con el cuerpo
  * `{ tipo_acta, datos }`.
  *
@@ -54,7 +54,7 @@ export class HttpActaMidService implements IActaGenerator {
   }
 }
 
-const RUTA_GENERAR_ACTA = 'novedad/generaracta';
+const RUTA_GENERAR_ACTA = 'acta/generaracta';
 const TIMEOUT_ACTA_MS = 30_000;
 
 function toNoveltyDocument(res: ActaMidResponse, contract: Contract): NoveltyDocument {
