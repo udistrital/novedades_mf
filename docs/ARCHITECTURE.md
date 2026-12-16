@@ -41,7 +41,7 @@ graph TD
     HTTP --> MAP
 ```
 
-Hay **dos puertos**: `IContractRepository` (datos y escrituras) e `IActaGenerator` (generación del acta en PDF con `POST novedad/generaracta` de `novedades_mid`, [ADR-016](adr/ADR-016-generacion-de-actas-desacoplada.md), [ADR-020](adr/ADR-020-acta-generada-en-novedades-mid.md)). Ambos bindings viven en `app.config.ts`; cambiar de generador se limita a la implementación de ese puerto.
+Hay **dos puertos**: `IContractRepository` (datos y escrituras) e `IActaGenerator` (generación del acta en PDF con `POST acta/generaracta` de `novedades_mid`, [ADR-016](adr/ADR-016-generacion-de-actas-desacoplada.md), [ADR-020](adr/ADR-020-acta-generada-en-novedades-mid.md)). Ambos bindings viven en `app.config.ts`; cambiar de generador se limita a la implementación de ese puerto.
 
 **Regla de dependencia**: las flechas solo apuntan hacia adentro (presentación → aplicación → dominio ← infraestructura). La infraestructura conoce al dominio para implementarlo; el dominio no conoce a nadie.
 

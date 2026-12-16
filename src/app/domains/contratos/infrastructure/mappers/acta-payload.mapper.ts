@@ -6,7 +6,7 @@ import { activeSuspension, contractEndDate, currentContractValue, currentTermDay
 import { addDaysToDate, addDaysToTerm, formatTerm, numberToWords, periodDays, toIsoDate } from '../../../../shared/util/format.util';
 
 /**
- * Payload del acta para `POST novedad/generaracta` de `novedades_mid`, que genera
+ * Payload del acta para `POST acta/generaracta` de `novedades_mid`, que genera
  * el PDF. El cuerpo es `{ tipo_acta, datos }`: `TIPO_ACTA` da el primero y
  * `toActaPayload` arma el segundo. Junto con `http-acta-mid.service.ts`, es lo
  * único que conoce el contrato del generador (ver `IActaGenerator`); nada de aquí
