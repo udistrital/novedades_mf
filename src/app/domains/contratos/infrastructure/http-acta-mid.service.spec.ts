@@ -8,7 +8,6 @@ import { NoveltyDraft } from '../domain/models/novelty-draft.model';
 import { Contract } from '../domain/models/contract.entity';
 import { NoveltyDocument } from '../domain/models/novelty-document.model';
 import { describeApiError } from '../../../shared/http/api-error';
-import { environment } from '../../../../environments/environment';
 
 /**
  * El contrato del generador de actas vive en dos archivos: este y
